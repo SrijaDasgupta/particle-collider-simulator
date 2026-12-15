@@ -1,6 +1,10 @@
 # Particle collider simulator
 
-A single-page proton–proton collider simulator at √s = 13 TeV. Open `index.html` in a browser — no build step, no dependencies.
+A single-page proton–proton collider simulator at √s = 13 TeV.
+
+**Live:** https://srijadasgupta.github.io/particle-collider-simulator/
+
+Or open `index.html` in a browser — no build step, no dependencies.
 
 ![Event display](screenshot.png)
 
