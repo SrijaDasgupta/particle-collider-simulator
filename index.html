@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Particle collider simulator</title>
+<meta name="claude:search" content="A proton–proton collider simulator at 13 TeV: relativistic beam kinematics, an LHC-style magnet lattice with beta functions and luminosity, collision events drawn from measured cross sections, a general-purpose detector model with tracking, calorimetry and muon chambers, and an event display with transverse, longitudinal, lego and vertex views. Generate events, add pile-up, and build invariant-mass spectra. Similar to an LHC event display or a fast detector simulation like Delphes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070a12;--bg2:#0d1320;--bg3:#141c2c;--line:#222d42;--ink:#e8edf5;--mute:#93a0b6;--acc:#ffd23f;--mu:#ff4d6a;--el:#ffd23f;--ph:#4de3ff;--em:#3ddc84;--had:#5b8fff;--met:#e879f9;--jet:#ffa94d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Barlow Semi Condensed',Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(26px,3vw,36px);margin-bottom:6px}
+h3{font-size:19px;margin:0 0 8px}
+p{margin:0 0 10px;max-width:70ch}
+a{color:var(--ph)}
+.band{padding:clamp(22px,3vw,44px) max(3vw,16px)}
+.wrap{max-width:1480px;margin:0 auto}
+header.band{padding-bottom:12px}
+.lede{color:var(--mute);margin-top:8px}
+nav{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:12px}
+nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--line);padding:4px 0}
+nav a:hover{border-color:var(--acc)}
+#disp{display:grid;grid-template-columns:250px minmax(0,1fr) 360px;gap:18px;align-items:start}
+@media(max-width:1200px){#disp{grid-template-columns:240px minmax(0,1fr)}#sum{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}}
+@media(max-width:780px){#disp{grid-template-columns:minmax(0,1fr)}#sum{grid-template-columns:minmax(0,1fr)}#ctl{order:2}}
+canvas{display:block;width:100%;background:#03050a;border-radius:6px}
+#xy{aspect-ratio:1/1}
+#side{aspect-ratio:1.2/1}
+.lbl{font-size:14px;color:var(--mute);margin:14px 0 6px}
+.lbl:first-child{margin-top:0}
+.proc{display:flex;flex-direction:column;gap:4px}
+.proc button{display:flex;justify-content:space-between;gap:8px;align-items:baseline;text-align:left;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:6px;background:var(--bg2);color:var(--ink);font:500 15px/1.2 Barlow,sans-serif;cursor:pointer}
+.proc button small{color:var(--mute);font-size:13px;white-space:nowrap}
+.proc button[aria-pressed=true]{background:var(--acc);color:#141000}
+.proc button[aria-pressed=true] small{color:#3d3300}
+button,select,input{font:inherit}
+.btn{min-height:44px;padding:8px 16px;border:0;border-radius:6px;background:var(--bg3);color:var(--ink);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--acc);color:#141000}
+.btn:focus-visible,.proc button:focus-visible,select:focus-visible,input:focus-visible,.seg button:focus-visible{outline:2px solid var(--ph);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{min-height:40px;padding:6px 10px;border:0;border-radius:6px;background:var(--bg2);color:var(--mute);font:500 14px Barlow,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg3);color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+select,input[type=number]{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:16px;min-height:44px;width:100%}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+label.ck{display:flex;gap:8px;align-items:center;font-size:15px;min-height:36px;cursor:pointer}
+label.ck input{width:18px;height:18px;accent-color:var(--acc)}
+.big{font:700 clamp(26px,3vw,34px)/1.05 'Barlow Semi Condensed',sans-serif}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:15px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:1px solid var(--line);padding:6px 8px}
+td{padding:5px 8px;border-bottom:1px solid #151d2b;vertical-align:top}
+td.n,th.n{text-align:right}
+.scroll{overflow-x:auto}
+.key{background:var(--bg2);border-radius:8px;padding:12px 14px;margin:12px 0}
+.key .big{color:var(--acc)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.note{font-size:14px;color:var(--mute)}
+.mgrid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px}
+@media(max-width:900px){.mgrid{grid-template-columns:minmax(0,1fr)}}
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px 22px;margin:6px 0 20px}
+.figs div{border-top:2px solid var(--line);padding-top:6px}
+.figs div.hot{border-color:var(--acc)}
+.figs b{display:block;font:700 26px/1.1 'Barlow Semi Condensed',sans-serif}
+.figs span{font-size:14px;color:var(--mute)}
+.warn{color:#ff8a8a}
+.field{margin-bottom:10px}
+.field label{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.field output{color:var(--ink);font-variant-numeric:tabular-nums}
+#lat,#ir{aspect-ratio:2.6/1;margin-bottom:6px}
+#hist{aspect-ratio:2.2/1}
+.alt{background:var(--bg2)}
+.alt canvas{background:#05080f}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.prog{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;width:0;background:var(--acc)}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Particle collider simulator</h1>
+<p class="lede">Proton–proton collisions at √s = 13 TeV, from the magnets that steer the beams to the tracks, showers and muons a general-purpose detector records. Cross sections are measured values; the detector is a fast simulation in the style of Delphes.</p>
+<nav class="scroll"><a href="#display">Event display</a><a href="#machine">Beamline &amp; luminosity</a><a href="#kin">Relativistic kinematics</a><a href="#spectrum">Mass spectrum</a><a href="#data">Cross-section data</a></nav>
+</div></header>
+
+<section class="band" id="display" style="padding-top:10px"><div class="wrap" id="disp">
+<aside id="ctl">
+ <div class="lbl">Physics process (σ × BR at 13 TeV)</div>
+ <div class="proc" id="procs"></div>
+ <div class="lbl">Pile-up ⟨μ⟩ <output id="muo"></output></div>
+ <input type="range" id="mu" min="0" max="100" step="1" value="54" aria-label="Mean pile-up">
+ <div class="note" id="munote"></div>
+ <div class="row" style="margin-top:12px"><button class="btn pri" id="next">Next event</button><button class="btn" id="auto" aria-pressed="false">Auto-run</button></div>
+ <div class="lbl">Zoom</div>
+ <div class="seg" id="zoom"><button data-z="full" aria-pressed="true">Full</button><button data-z="calo" aria-pressed="false">Calorimeters</button><button data-z="id" aria-pressed="false">Inner detector</button><button data-z="pix" aria-pressed="false">Pixels</button></div>
+ <div class="lbl">Show tracks above</div>
+ <select id="ptthr"><option value="0.5">0.5 GeV</option><option value="1" selected>1 GeV</option><option value="2">2 GeV</option><option value="5">5 GeV</option></select>
+ <label class="ck"><input type="checkbox" id="showpu" checked> Pile-up tracks</label>
+ <label class="ck"><input type="checkbox" id="showhits" checked> Silicon hits</label>
+ <label class="ck"><input type="checkbox" id="showjets" checked> Jet cones</label>
+</aside>
+<div><canvas id="xy" aria-label="Transverse view of the detector and the current event"></canvas></div>
+<aside id="sum">
+ <div>
+ <div class="seg" id="sidev" style="margin-bottom:6px"><button data-v="rz" aria-pressed="true">ρ–z view</button><button data-v="lego" aria-pressed="false">Lego plot</button><button data-v="vtx" aria-pressed="false">Vertices</button></div>
+ <canvas id="side" aria-label="Second event view"></canvas>
+ </div>
+ <div>
+ <div class="key"><div class="note" id="keyl"></div><div class="big" id="keyv"></div><div class="note" id="keyt"></div></div>
+ <dl class="kv" id="evkv"></dl>
+ <div class="lbl">Reconstructed objects</div>
+ <div class="scroll"><table id="objs"><thead><tr><th>Object</th><th class="n">pT GeV</th><th class="n">η</th><th class="n">φ</th></tr></thead><tbody></tbody></table></div>
+ </div>
+</aside>
+</div></section>
+
+<section class="band alt" id="machine"><div class="wrap">
+<h2>Beamline and luminosity</h2>
+<p class="lede">An LHC-style ring: 2.8 km bending radius, 26.659 km circumference, superconducting dipoles and a FODO lattice of focusing and defocusing quadrupoles. The luminosity sets the pile-up used in the event display.</p>
+<div class="mgrid">
+<div>
+ <div class="lbl">Machine preset</div>
+ <div class="seg" id="presets"><button data-p="r2" aria-pressed="true">Run 2 (2018)</button><button data-p="r3" aria-pressed="false">Run 3 (2024)</button><button data-p="des" aria-pressed="false">Design</button></div>
+ <div id="mfields" style="margin-top:12px"></div>
+ <label class="ck"><input type="checkbox" id="ramp" checked> Ramp quadrupoles with beam energy</label>
+</div>
+<div>
+ <div class="figs" id="mfigs"></div>
+ <h3>Arc FODO cell: beta functions over two cells</h3>
+ <canvas id="lat" aria-label="Beta functions along two FODO cells"></canvas>
+ <p class="note" id="latnote"></p>
+ <h3 style="margin-top:16px">Interaction region: both beams crossing at the collision point</h3>
+ <canvas id="ir" aria-label="Beam envelopes through the interaction point"></canvas>
+ <p class="note">±3σ horizontal envelopes of the two beams between the final-focus triplets (±23 m). β(s) = β* + s²/β* in the drift; the beams cross at the full crossing angle.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="kin"><div class="wrap">
+<h2>Relativistic kinematics</h2>
+<div class="two">
+<div>
+ <h3>One particle</h3>
+ <div class="row" style="flex-wrap:nowrap"><div style="flex:1"><div class="lbl">Particle</div><select id="kp"></select></div><div style="flex:1"><div class="lbl">Total energy (GeV)</div><input type="number" id="ke" value="6800" min="0" step="any"></div></div>
+ <div class="lbl">Bending radius of the ring (m)</div><input type="number" id="krho" value="2803.95" min="1" step="any">
+ <dl class="kv" id="kout" style="margin-top:14px"></dl>
+</div>
+<div>
+ <h3>Two colliding beams (head-on)</h3>
+ <div class="row" style="flex-wrap:nowrap"><div style="flex:1"><div class="lbl">Beam 1</div><select id="b1p"></select></div><div style="flex:1"><div class="lbl">E₁ (GeV)</div><input type="number" id="b1e" value="6800" min="0" step="any"></div></div>
+ <div class="row" style="flex-wrap:nowrap"><div style="flex:1"><div class="lbl">Beam 2</div><select id="b2p"></select></div><div style="flex:1"><div class="lbl">E₂ (GeV)</div><input type="number" id="b2e" value="6800" min="0" step="any"></div></div>
+ <div class="seg" id="cpre" style="margin-top:10px"><button data-c="lhc">LHC Run 3</button><button data-c="hera">HERA</button><button data-c="lep">LEP2</button><button data-c="tev">Tevatron</button></div>
+ <dl class="kv" id="cout" style="margin-top:14px"></dl>
+</div>
+</div>
+</div></section>
+
+<section class="band alt" id="spectrum"><div class="wrap">
+<h2>Mass spectrum</h2>
+<p class="lede">Generate many events of the selected process, pass them through the detector and reconstruct the resonance. The width of the peak is the detector resolution plus the natural width.</p>
+<div class="row"><select id="hn" style="width:auto"><option value="500">500 events</option><option value="2000" selected>2,000 events</option><option value="5000">5,000 events</option></select>
+<label class="ck"><input type="checkbox" id="hpu"> With pile-up (slower)</label>
+<button class="btn pri" id="hrun">Run</button></div>
+<div class="prog"><i id="hbar"></i></div>
+<canvas id="hist" aria-label="Histogram of the reconstructed observable"></canvas>
+<p class="note" id="hnote"></p>
+<p class="note">Calorimeter bars in the event views show towers above 1 GeV ET, so soft pile-up stays out of the picture.</p>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+<h2>Cross-section data</h2>
+<p class="lede">Rates are σ × L at the luminosity set in the beamline section; yields are for 140 fb⁻¹, the Run 2 data set of each large experiment. Cross sections stay at their 13 TeV values when the beam energy is changed.</p>
+<div class="scroll"><table class="stack" id="xs"><thead><tr><th>Process</th><th class="n">σ × BR</th><th class="n">Rate</th><th class="n">Events in 140 fb⁻¹</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+<h3 style="margin-top:22px">Constants and branching ratios used</h3>
+<p class="note">PDG 2024: m<sub>Z</sub> = 91.1876 GeV, Γ<sub>Z</sub> = 2.4952 GeV; m<sub>W</sub> = 80.377 GeV, Γ<sub>W</sub> = 2.085 GeV; m<sub>t</sub> = 172.5 GeV, Γ<sub>t</sub> = 1.42 GeV; m<sub>H</sub> = 125.10 GeV. BR(W → eν, μν, τν) = 10.71, 10.63, 11.38%; BR(τ → eνν, μνν) = 17.8, 17.4%; B-hadron cτ = 455 μm, semileptonic fraction 21%; BR(H → γγ) = 0.227%, BR(H → 4ℓ, ℓ = e, μ) = 1.24 × 10⁻⁴ (LHC Higgs WG). Minimum-bias charged multiplicity dN/dη ≈ 6 (ATLAS 13 TeV, p<sub>T</sub> &gt; 100 MeV).</p>
+<h3 style="margin-top:22px">Detector model</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>System</th><th>Geometry</th><th>Resolution / response</th></tr></thead><tbody>
+<tr><td>Solenoid</td><td>2 T, r &lt; 1.15 m</td><td>Track radius R = p<sub>T</sub> / (0.3 B)</td></tr>
+<tr><td>Pixel + strip tracker</td><td>8 layers, r = 33–514 mm, |η| &lt; 2.5</td><td>σ(p<sub>T</sub>)/p<sub>T</sub> = 0.05% p<sub>T</sub> ⊕ 1%; efficiency 92–97% above 0.4 GeV</td></tr>
+<tr><td>EM calorimeter</td><td>r = 1.4–2.0 m, towers 0.1 × 0.098, |η| &lt; 4.9</td><td>σ/E = 10%/√E ⊕ 0.7%</td></tr>
+<tr><td>Hadronic calorimeter</td><td>r = 2.28–4.25 m</td><td>σ/E = 50%/√E ⊕ 3%</td></tr>
+<tr><td>Muon spectrometer</td><td>3 stations, r = 5–10.5 m, |η| &lt; 2.7</td><td>σ(p<sub>T</sub>)/p<sub>T</sub> = 2% ⊕ 0.01% p<sub>T</sub>; efficiency 96%</td></tr>
+<tr><td>Jets</td><td>anti-k<sub>t</sub>, R = 0.4, on towers</td><td>Pile-up subtracted with ρ × area; b-tag 77% efficient, 0.8% mistag</td></tr>
+</tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Event generation is a simplified Monte Carlo: resonance masses follow relativistic Breit–Wigner shapes, decays use exact two- and n-body kinematics with spin-motivated angular distributions, and quarks and gluons fragment through a longitudinal-momentum model with B-hadron flight. It reproduces masses, widths, rates and detector resolutions, not the full shape of QCD radiation. Backgrounds under each peak are not generated.</p>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const TAU=Math.PI*2,BSOL=2.0;
+const MZ=91.1876,GZ=2.4952,MW=80.377,GW=2.085,MT=172.5,GT=1.42,MH=125.10,ME=0.000511,MMU=0.10566,MTAU=1.77686,MPI=0.13957,MPI0=0.13498,MK=0.49368,MB=5.2793;
+
+// ---------- random numbers
+let S=1;
+const rnd=()=>{S|=0;S=S+0x6D2B79F5|0;let t=Math.imul(S^S>>>15,1|S);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=()=>{let u=0;while(u===0)u=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*rnd())};
+const expo=m=>-m*Math.log(1-rnd());
+function gamma(k){if(k<1)return gamma(k+1)*Math.pow(rnd(),1/k);const d=k-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{x=gauss();v=1+c*x}while(v<=0);v=v*v*v;const u=rnd();if(u<1-0.0331*x*x*x*x||Math.log(u)<0.5*x*x+d*(1-v+Math.log(v)))return d*v}}
+function poisson(l){if(l<=0)return 0;if(l<30){const L=Math.exp(-l);let k=0,p=1;do{k++;p*=rnd()}while(p>L);return k-1}return Math.max(0,Math.round(l+Math.sqrt(l)*gauss()))}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+// ---------- four-vectors
+const V=(E,x,y,z)=>({E,x,y,z});
+const add=(a,b)=>V(a.E+b.E,a.x+b.x,a.y+b.y,a.z+b.z);
+const ptOf=p=>Math.hypot(p.x,p.y);
+const pmag=p=>Math.hypot(p.x,p.y,p.z);
+const mass=p=>{const m2=p.E*p.E-p.x*p.x-p.y*p.y-p.z*p.z;return m2>0?Math.sqrt(m2):0};
+const etaOf=p=>{const t=ptOf(p);return t<1e-9?(p.z>0?10:-10):Math.asinh(p.z/t)};
+const phiOf=p=>Math.atan2(p.y,p.x);
+const fromY=(m,pt,y,f)=>{const mt=Math.hypot(m,pt);return V(mt*Math.cosh(y),pt*Math.cos(f),pt*Math.sin(f),mt*Math.sinh(y))};
+const fromEta=(m,pt,h,f)=>{const x=pt*Math.cos(f),y=pt*Math.sin(f),z=pt*Math.sinh(h);return V(Math.sqrt(x*x+y*y+z*z+m*m),x,y,z)};
+function boost(p,P){const bx=P.x/P.E,by=P.y/P.E,bz=P.z/P.E,b2=bx*bx+by*by+bz*bz;if(b2<1e-14)return V(p.E,p.x,p.y,p.z);const g=1/Math.sqrt(1-b2),bp=bx*p.x+by*p.y+bz*p.z,k=(g-1)/b2*bp+g*p.E;return V(g*(p.E+bp),p.x+k*bx,p.y+k*by,p.z+k*bz)}
+function dec2(P,m1,m2,cf){const M=mass(P),l=(M*M-(m1+m2)**2)*(M*M-(m1-m2)**2),q=Math.sqrt(Math.max(l,0))/(2*M),c=cf?cf():2*rnd()-1,s=Math.sqrt(Math.max(0,1-c*c)),f=TAU*rnd();const a=V(Math.hypot(q,m1),q*s*Math.cos(f),q*s*Math.sin(f),q*c),b=V(Math.hypot(q,m2),-a.x,-a.y,-a.z);return[boost(a,P),boost(b,P)]}
+function nbody(P,ms){const M=mass(P),n=ms.length;let ps=ms.map(()=>{const c=2*rnd()-1,s=Math.sqrt(1-c*c),f=TAU*rnd(),q=expo(1);return[q*s*Math.cos(f),q*s*Math.sin(f),q*c]});const m=[0,1,2].map(k=>ps.reduce((a,p)=>a+p[k],0)/n);ps=ps.map(p=>[p[0]-m[0],p[1]-m[1],p[2]-m[2]]);const p2=ps.map(p=>p[0]*p[0]+p[1]*p[1]+p[2]*p[2]);const Ef=k=>p2.reduce((a,q,i)=>a+Math.sqrt(k*k*q+ms[i]*ms[i]),0);let lo=0,hi=1;while(Ef(hi)<M&&hi<1e6)hi*=2;for(let i=0;i<40;i++){const mid=(lo+hi)/2;Ef(mid)<M?lo=mid:hi=mid}return ps.map((p,i)=>boost(V(Math.sqrt(lo*lo*p2[i]+ms[i]*ms[i]),lo*p[0],lo*p[1],lo*p[2]),P))}
+const bwm=(M,G,lo,hi)=>{const a=Math.atan((lo*lo-M*M)/(M*G)),b=Math.atan((hi*hi-M*M)/(M*G));return Math.sqrt(M*M+M*G*Math.tan(a+(b-a)*rnd()))};
+const c2=()=>{let c;do c=2*rnd()-1;while(2*rnd()>1+c*c);return c};
+const unit=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n)};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dphi=(a,b)=>{let d=Math.abs(a-b)%TAU;return d>Math.PI?TAU-d:d};
+const dr2=(h1,f1,h2,f2)=>{const d=dphi(f1,f2);return(h1-h2)**2+d*d};
+
+// ---------- particles and decays
+const P_=(p,id,q,v,o)=>Object.assign({p,id,q,v},o);
+const mlep=id=>id==='e'?ME:id==='mu'?MMU:MTAU;
+function pi0(out,p,v,o){const[a,b]=dec2(p,0,0);out.push(P_(a,'g',0,v,o),P_(b,'g',0,v,o))}
+function had(out,p,t,v,o){if(t==='pi0')pi0(out,p,v,o);else out.push(P_(p,t,t==='h'?(rnd()<.5?1:-1):0,v,o))}
+function tauDec(T,q,v,o,out){const d=unit([T.x,T.y,T.z]),L=expo(pmag(T)/MTAU*87e-6),w=[v[0]+d[0]*L,v[1]+d[1]*L,v[2]+d[2]*L],r=rnd();
+ if(r<.352){const id=r<.178?'e':'mu',ps=nbody(T,[mlep(id),0,0]);out.push(P_(ps[0],id,q,w,o),P_(ps[1],'nu',0,w,o),P_(ps[2],'nu',0,w,o));return}
+ const three=r>.832,n0=Math.floor(rnd()*(three?1.6:2.6)),ms=three?[MPI,MPI,MPI]:[MPI];for(let i=0;i<n0;i++)ms.push(MPI0);ms.push(0);
+ const ps=nbody(T,ms);ps.forEach((p,i)=>{const m=ms[i];if(m===0)out.push(P_(p,'nu',0,w,o));else if(m===MPI0)pi0(out,p,w,o);else out.push(P_(p,'h',three&&i===2?-q:q,w,o))})}
+function lepOut(out,p,id,q,v,o){if(id==='tau')tauDec(p,q,v,o,out);else out.push(P_(p,id,q,v,o))}
+function bDec(B,v,o,out){if(rnd()<.21){const id=rnd()<.5?'e':'mu',q=rnd()<.5?1:-1,ps=nbody(B,[mlep(id),0,MK,MPI]);out.push(P_(ps[0],id,q,v,o),P_(ps[1],'nu',0,v,o),P_(ps[2],'h',-q,v,o),P_(ps[3],'h',rnd()<.5?1:-1,v,o));return}
+ const nc=rnd()<.6?4:6,n0=1+Math.floor(rnd()*2),ms=[];for(let i=0;i<nc;i++)ms.push(MPI);for(let i=0;i<n0;i++)ms.push(MPI0);
+ nbody(B,ms).forEach((p,i)=>i<nc?out.push(P_(p,'h',i%2?1:-1,v,o)):pi0(out,p,v,o))}
+function frag(P,fl,v,o,out,bl){
+ let E=P.E;if(E<0.3)return;
+ const ax=unit([P.x,P.y,P.z]);
+ if(fl==='b'&&E>8){const z=0.62+0.33*rnd(),EB=z*E,pB=Math.sqrt(EB*EB-MB*MB),d=unit(ax.map(a=>a+gauss()*0.015)),B=V(EB,d[0]*pB,d[1]*pB,d[2]*pB),L=expo(pB/MB*455e-6),w=[v[0]+d[0]*L,v[1]+d[1]*L,v[2]+d[2]*L];
+  if(bl)bl.push({h:etaOf(B),f:phiOf(B),L});bDec(B,w,o,out);P=V(E-EB,P.x-B.x,P.y-B.y,P.z-B.z);E=P.E;if(E<1)return}
+ const pl=pmag(P);let n=Math.max(1,poisson((fl==='g'?1.4:1)*(1+4.2*Math.log(Math.max(E,1.3)))));while(n>1&&n*0.35>E)n--;
+ const e1=unit(cross(ax,Math.abs(ax[0])<0.9?[1,0,0]:[0,1,0])),e2=cross(ax,e1);
+ const it=[];for(let i=0;i<n;i++){const r=rnd(),t=r<.6?'h':r<.9?'pi0':'h0',u=expo(1);it.push({t,m:t==='h'?MPI:t==='pi0'?MPI0:0.4976,w:u*u+0.02,kt:expo(0.32),a:TAU*rnd()})}
+ const sw=it.reduce((s,x)=>s+x.w,0);
+ const vec=it.map(x=>{const L=x.w/sw*pl,c=Math.cos(x.a)*x.kt,s=Math.sin(x.a)*x.kt;return[ax[0]*L+e1[0]*c+e2[0]*s,ax[1]*L+e1[1]*c+e2[1]*s,ax[2]*L+e1[2]*c+e2[2]*s]});
+ const q2=vec.map(q=>q[0]*q[0]+q[1]*q[1]+q[2]*q[2]);let k=1;
+ for(let j=0;j<4;j++){const Et=q2.reduce((s,q,i)=>s+Math.sqrt(k*k*q+it[i].m**2),0);k*=E/Et}
+ vec.forEach((q,i)=>had(out,V(Math.sqrt(k*k*q2[i]+it[i].m**2),k*q[0],k*q[1],k*q[2]),it[i].t,v,o))}
+const sampPt=()=>rnd()<0.93?gamma(2)*0.2:Math.min(30,0.7+0.7*(Math.pow(1-rnd(),-1/3)-1));
+function minbias(v,o,sc,out){const nch=poisson(56*sc*gamma(1.6)/1.6),U=()=>(2*rnd()-1)*4.9;
+ for(let i=0;i<nch;i++)out.push(P_(fromEta(MPI,sampPt(),U(),TAU*rnd()),'h',rnd()<.5?1:-1,v,o));
+ for(let i=poisson(nch*0.45);i>0;i--)pi0(out,fromEta(MPI0,sampPt(),U(),TAU*rnd()),v,o);
+ for(let i=poisson(nch*0.1);i>0;i--)out.push(P_(fromEta(0.4976,sampPt(),U(),TAU*rnd()),'h0',0,v,o))}
+function recoil(out,o,v,px,py){const p=Math.hypot(px,py);if(p<10)return;frag(fromEta(0,p,gauss()*1.8,Math.atan2(-py,-px)),rnd()<.7?'g':'q',v,o,out)}
+function decW(W,q,v,o,out){const r=rnd();if(r<.3272){const id=r<.1071?'e':r<.2134?'mu':'tau',[l,n]=dec2(W,mlep(id),0);lepOut(out,l,id,q,v,o);out.push(P_(n,'nu',0,v,o));return id}
+ const[a,b]=dec2(W,0.3,0.3);frag(a,'q',v,o,out);frag(b,'q',v,o,out);return'jj'}
+
+const H={hard:1};
+const GEN={
+ z(v,out,T){const m=bwm(MZ,GZ,66,116),pt=rnd()<.8?gamma(2)*3.5:6+expo(20),Z=fromY(m,pt,clamp(gauss()*1.9,-4,4),TAU*rnd()),id=rnd()<.5?'e':'mu',[a,b]=dec2(Z,mlep(id),mlep(id),c2);
+  out.push(P_(a,id,-1,v,H),P_(b,id,1,v,H));recoil(out,H,v,Z.x,Z.y);T.push(['Generated Z mass',m.toFixed(2)+' GeV'],['Decay',id==='e'?'Z → e⁺e⁻':'Z → μ⁺μ⁻'])},
+ w(v,out,T){const q=rnd()<11.83/20.62?1:-1,m=bwm(MW,GW,40,160),pt=rnd()<.8?gamma(2)*3.5:6+expo(20),W=fromY(m,pt,clamp(gauss()*2,-4,4),TAU*rnd()),id=rnd()<.5?'e':'mu';
+  const[l,n]=dec2(W,mlep(id),0,()=>{let c;do c=2*rnd()-1;while(4*rnd()>(1+c)**2);return rnd()<.5?c:-c});
+  out.push(P_(l,id,q,v,H),P_(n,'nu',0,v,H));recoil(out,H,v,W.x,W.y);T.push(['Generated W mass',m.toFixed(2)+' GeV'],['Decay',(q>0?'W⁺ → ':'W⁻ → ')+(id==='e'?'e':'μ')+'ν'])},
+ tt(v,out,T,bl){const m1=bwm(MT,GT,160,185),m2=bwm(MT,GT,160,185),S=fromY(m1+m2+gamma(2)*75,gamma(2)*12,gauss()*0.9,TAU*rnd()),ts=dec2(S,m1,m2),ch=[];
+  ts.forEach((t,i)=>{const[W,b]=dec2(t,bwm(MW,GW,60,100),4.8);frag(b,'b',v,H,out,bl);ch.push(decW(W,i?-1:1,v,H,out))});
+  const nl=ch.filter(c=>c!=='jj').length;T.push(['Generated top masses',m1.toFixed(1)+', '+m2.toFixed(1)+' GeV'],['Decay',nl===0?'all-hadronic':nl===1?'lepton + jets ('+ch.find(c=>c!=='jj').replace('mu','μ').replace('tau','τ')+')':'dilepton ('+ch.join(', ').replace(/mu/g,'μ').replace(/tau/g,'τ')+')'])},
+ hgg(v,out,T){const vbf=rnd()<3.782/55.1,Hb=fromY(MH,vbf?gamma(2)*35:gamma(1.5)*22,gauss()*1.7,TAU*rnd()),[a,b]=dec2(Hb,0,0);out.push(P_(a,'g',0,v,H),P_(b,'g',0,v,H));
+  if(vbf){const s=rnd()<.5?1:-1,j1=fromEta(0,20+gamma(2)*25,s*(2+2*rnd()),TAU*rnd()),px=-(Hb.x+j1.x),py=-(Hb.y+j1.y);frag(j1,'q',v,H,out);frag(fromEta(0,Math.hypot(px,py),-s*(2+2*rnd()),Math.atan2(py,px)),'q',v,H,out)}else recoil(out,H,v,Hb.x,Hb.y);
+  T.push(['Production',vbf?'vector-boson fusion':'gluon fusion'],['Generated H mass',MH.toFixed(2)+' GeV'])},
+ h4l(v,out,T){let m1=MZ,m2=30;for(let i=0;i<300000;i++){const a=bwm(MZ,GZ,12,120),b=bwm(MZ,GZ,12,120);if(a+b>=MH)continue;const p=Math.sqrt((MH*MH-(a+b)**2)*(MH*MH-(a-b)**2))/(2*MH);if(rnd()*62.6<p){m1=Math.max(a,b);m2=Math.min(a,b);break}}
+  const Hb=fromY(MH,gamma(1.5)*22,gauss()*1.7,TAU*rnd()),zs=dec2(Hb,m1,m2),f=[];
+  zs.forEach(Z=>{const id=rnd()<.5?'e':'mu',[a,b]=dec2(Z,mlep(id),mlep(id),c2);out.push(P_(a,id,-1,v,H),P_(b,id,1,v,H));f.push(id==='e'?'ee':'μμ')});recoil(out,H,v,Hb.x,Hb.y);
+  T.push(['Generated Z, Z* masses',m1.toFixed(1)+', '+m2.toFixed(1)+' GeV'],['Final state',f.join(' + ')])},
+ jj(v,out,T,bl){let pt,ys,yb=gauss()*0.8;do{pt=Math.min(100*Math.pow(1-rnd(),-1/4),3000);ys=gauss()*0.85}while(2*pt*Math.cosh(ys)>11000);
+  const f=TAU*rnd(),fl=()=>{const r=rnd();return r<.03?'b':r<.6?'g':'q'},js=[fromY(0,pt,yb+ys,f)];let p2=pt,h2=yb-ys,f2=f+Math.PI+gauss()*0.04;
+  if(rnd()<.35){const x=0.15+0.25*rnd();js.push(fromEta(0,x*pt,h2+gauss()*0.8,f2+gauss()*0.9));p2=pt*(1-x)}js.push(fromY(0,p2,h2,f2));js.forEach(j=>frag(j,fl(),v,H,out,bl));
+  T.push(['Parton p̂T',pt.toFixed(0)+' GeV'],['Partons',js.length+''])},
+ mb(v,out,T){minbias(v,H,1,out);T.push(['Trigger','random filled bunch crossing'])}
+};
+const PROC=[
+ {k:'z',n:'Z → ee, μμ',s:3962,src:'ATLAS, PLB 759 (2016) 601: 1.981 nb per lepton flavour, 66 < mℓℓ < 116 GeV',key:'Dilepton mass mℓℓ',lo:66,hi:116,bw:1},
+ {k:'w',n:'W → eν, μν',s:41240,src:'ATLAS, PLB 759 (2016) 601: W⁺ 11.83 nb + W⁻ 8.79 nb per lepton flavour',key:'Transverse mass mT',lo:20,hi:120,bw:2},
+ {k:'tt',n:'Top pair tt̄',s:826,src:'ATLAS, PLB 810 (2020) 135797 (eμ channel); NNLO+NNLL theory 832 pb',key:'Hadronic top mass m(jjb)',lo:80,hi:300,bw:5},
+ {k:'hgg',n:'Higgs → γγ',s:0.125,src:'LHC Higgs WG YR4 (CERN-2017-002): σ(pp → H) = 55.1 pb × BR(γγ) 0.227%',key:'Diphoton mass mγγ',lo:105,hi:145,bw:0.5},
+ {k:'h4l',n:'Higgs → ZZ* → 4ℓ',s:0.00683,src:'LHC Higgs WG YR4: 55.1 pb × BR(H → 4ℓ, ℓ = e, μ) 1.24 × 10⁻⁴',key:'Four-lepton mass m4ℓ',lo:100,hi:150,bw:1},
+ {k:'jj',n:'Dijet, p̂T > 100 GeV',s:5e5,src:'About 0.5 μb: order-of-magnitude estimate from ATLAS/CMS 13 TeV inclusive-jet spectra',key:'Dijet mass mjj',lo:0,hi:2500,bw:25,approx:1},
+ {k:'mb',n:'Minimum bias',s:7.81e10,src:'ATLAS, PRL 117 (2016) 182002: σ_inel = 78.1 mb (TOTEM σ_tot = 110.6 mb)',key:'Reconstructed tracks',lo:0,hi:200,bw:4}
+];
+const procOf=k=>PROC.find(p=>p.k===k);
+
+function genEvent(k,mu,sl){const out=[],T=[],bl=[],vz=gauss()*sl,v=[gauss()*12e-6,gauss()*12e-6,vz];
+ GEN[k](v,out,T,bl);if(k!=='mb')minbias(v,{ue:1},1.2,out);
+ const npu=poisson(mu),vtx=[vz];for(let i=0;i<npu;i++){const z=gauss()*sl;vtx.push(z);minbias([gauss()*12e-6,gauss()*12e-6,z],{pu:1},1,out)}
+ return{k,parts:out,T,bl,vz,vtx}}
+
+// ---------- detector
+const NE=98,NF=64,NT=NE*NF,DF=TAU/NF;
+const tix=(h,f)=>{const i=Math.floor((h+4.9)/0.1);if(i<0||i>=NE)return-1;const j=Math.floor((((f%TAU)+TAU)%TAU)/DF)%NF;return i*NF+j};
+const tEta=i=>-4.9+(Math.floor(i/NF)+.5)*0.1,tPhi=i=>(i%NF+.5)*DF;
+const PIX=[0.033,0.0505,0.0885,0.1225],STR=[0.299,0.371,0.443,0.514];
+function helix(t){const R=t.pt/(0.3*BSOL),s=t.q>0?1:-1,[x0,y0,z0]=t.v,cx=x0+s*R*Math.sin(t.phi),cy=y0-s*R*Math.cos(t.phi),a0=Math.atan2(y0-cy,x0-cx),tl=Math.sinh(t.eta);
+ const pts=[],hits=[];let path=0,pr=Math.hypot(x0,y0);const maxp=Math.min(TAU*R,8);
+ for(let k=0;k<1200;k++){const a=a0-s*path/R,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a),z=z0+path*tl,r=Math.hypot(x,y);
+  if(r>1.082||Math.abs(z)>2.72||path>maxp){if(r>1.082&&pts.length){pts.push([x,y,z])}break}
+  for(const L of PIX)if(pr<L&&r>=L&&Math.abs(z)<0.4)hits.push([x,y,z]);
+  for(const L of STR)if(pr<L&&r>=L&&Math.abs(z)<0.75)hits.push([x,y,z]);
+  pts.push([x,y,z]);pr=r;path+=r<0.15?0.002:0.01}
+ t.pts=pts;t.hits=hits;t.out=pts.length>1&&Math.hypot(pts[pts.length-1][0],pts[pts.length-1][1])>1.05}
+function antikt(ps,R){const R2=R*R,n=ps.length,on=new Uint8Array(n).fill(1),nnJ=new Int32Array(n),nnD=new Float64Array(n),kt=ps.map(p=>1/(p.pt*p.pt)),jets=[];
+ const upd=i=>{let b=R2,bj=-1;for(let j=0;j<n;j++){if(j===i||!on[j])continue;const d=dr2(ps[i].ra,ps[i].f,ps[j].ra,ps[j].f);if(d<b){b=d;bj=j}}nnJ[i]=bj;nnD[i]=b};
+ for(let i=0;i<n;i++)upd(i);let left=n;
+ while(left>0){let bi=-1,bd=Infinity;for(let i=0;i<n;i++){if(!on[i])continue;const j=nnJ[i],d=(j>=0?Math.min(kt[i],kt[j]):kt[i])*nnD[i]/R2;if(d<bd){bd=d;bi=i}}
+  const j=nnJ[bi];
+  if(j<0){jets.push(ps[bi]);on[bi]=0;left--;for(let k=0;k<n;k++)if(on[k]&&nnJ[k]===bi)upd(k);continue}
+  const a=ps[bi],b=ps[j],E=a.E+b.E,x=a.x+b.x,y=a.y+b.y,z=a.z+b.z,pt=Math.hypot(x,y);
+  ps[bi]={E,x,y,z,pt,f:Math.atan2(y,x),ra:0.5*Math.log((E+z)/Math.max(E-z,1e-9)),n:a.n+b.n};kt[bi]=1/(pt*pt);on[j]=0;left--;upd(bi);
+  for(let k=0;k<n;k++){if(!on[k]||k===bi)continue;if(nnJ[k]===bi||nnJ[k]===j)upd(k);else{const d=dr2(ps[k].ra,ps[k].f,ps[bi].ra,ps[bi].f);if(d<nnD[k]){nnD[k]=d;nnJ[k]=bi}}}}
+ return jets}
+
+function simulate(ev,draw){
+ const em=new Float32Array(NT),hd=new Float32Array(NT),tr=[],ms=[],eg=[];
+ for(const P of ev.parts){const p=P.p,pt=ptOf(p);if(pt<0.05||P.id==='nu')continue;
+  const h=etaOf(p),f=phiOf(p),E=p.E;let fc=f,reach=true;
+  if(P.q){const R=pt/(0.3*BSOL),sh=Math.abs(Math.sinh(h)),rx=Math.min(1.15,sh>1e-6?3.5/sh:1.15);if(2*R<rx)reach=false;else fc=f-Math.sign(P.q)*Math.asin(rx/(2*R));
+   if(Math.abs(h)<2.5&&pt>0.1){const rec=pt>0.4&&rnd()<(P.id==='h'?0.92:0.97);tr.push({q:P.q,pt,eta:h,phi:f,v:P.v,id:P.id,pu:!!P.pu,rec,ptr:pt*(1+gauss()*Math.hypot(5e-4*pt,0.01)),z0:P.v[2]+gauss()*1e-4*(1+1/pt),P})}}
+  if(P.id==='mu'){if(E>2&&Math.abs(h)<4.9){const i=tix(h,fc);em[i]+=0.3;hd[i]+=Math.min(1.8,E-0.3)}
+   if(Math.abs(h)<2.7&&pmag(p)>4&&rnd()<0.96)ms.push({P,pt:pt*(1+gauss()*Math.hypot(0.02,1e-4*pt)),eta:h,phi:f,q:P.q});continue}
+  if(!reach||Math.abs(h)>=4.9)continue;const i=tix(h,fc);
+  if(P.id==='e'||P.id==='g'){const Em=Math.max(0,E*(1+gauss()*Math.hypot(0.1/Math.sqrt(E),0.007)));em[i]+=Em;if(Em/Math.cosh(h)>5)eg.push({P,Em,i,eta:h,phi:f})}
+  else{const Em=Math.max(0,E*(1+gauss()*Math.hypot(0.5/Math.sqrt(E),0.03))),fe=P.id==='h0'?0.1*rnd():0.1+0.4*rnd();em[i]+=fe*Em;hd[i]+=(1-fe)*Em}}
+ const rt=tr.filter(t=>t.rec),pvz=ev.vz;
+ const iso=(h,f,pt,R,self)=>{let s=0;for(const t of rt){if(t.P===self||Math.abs(t.z0-pvz)>0.003)continue;if(dr2(h,f,t.eta,t.phi)<R*R)s+=t.ptr}return s/pt};
+ // MET from all towers + muons
+ let mx=0,my=0,sumet=0;
+ for(let i=0;i<NT;i++){const e=em[i]+hd[i];if(e<=0)continue;const et=e/Math.cosh(tEta(i)),f=tPhi(i);mx-=et*Math.cos(f);my-=et*Math.sin(f);sumet+=et}
+ const mu=ms.filter(m=>m.pt>3&&iso(m.eta,m.phi,m.pt,0.3,m.P)<0.15).map(m=>({t:'mu',pt:m.pt,eta:m.eta,phi:m.phi,q:m.q,P:m.P}));
+ ms.forEach(m=>{mx-=m.pt*Math.cos(m.phi);my-=m.pt*Math.sin(m.phi);sumet+=m.pt});
+ const el=[],phc=[];
+ for(const c of eg){const et=c.Em/Math.cosh(c.eta);
+  if(c.P.id==='e'&&Math.abs(c.eta)<2.47&&et>7&&rnd()<0.93&&iso(c.eta,c.phi,et,0.2,c.P)<0.1)el.push({t:'e',pt:et,eta:c.eta,phi:c.phi,q:c.P.q,P:c.P,c});
+  else if(c.P.id==='g'&&Math.abs(c.eta)<2.37&&et>10&&iso(c.eta,c.phi,et,0.3,null)<0.05)phc.push({t:'g',pt:et,eta:c.eta,phi:c.phi,P:c.P,c})}
+ const ph=[];phc.sort((a,b)=>b.pt-a.pt).forEach(g=>{const m=ph.find(x=>dr2(x.eta,x.phi,g.eta,g.phi)<0.0025);if(m)m.pt+=g.pt;else ph.push(g)});
+ const emJ=em.slice();
+ for(const o of el)emJ[o.c.i]=Math.max(0,emJ[o.c.i]-o.c.Em);
+ for(const o of ph)if(rnd()<0.9)emJ[o.c.i]=Math.max(0,emJ[o.c.i]-o.c.Em);else o.drop=1;
+ const phR=ph.filter(o=>!o.drop);
+ // rho from 0.8 x 0.8 patches
+ const pat=new Float64Array(48);
+ for(let i=0;i<NT;i++){const h=tEta(i);if(Math.abs(h)>=2.4)continue;const e=emJ[i]+hd[i];if(e<=0)continue;pat[Math.floor((h+2.4)/0.8)*8+Math.floor(tPhi(i)/(TAU/8))]+=e/Math.cosh(h)}
+ const srt=[...pat].sort((a,b)=>a-b),rho=(srt[23]+srt[24])/2/(0.8*TAU/8);
+ const ins=[];for(let i=0;i<NT;i++){const e=emJ[i]+hd[i],h=tEta(i),et=e/Math.cosh(h);if(et<0.5)continue;const f=tPhi(i);ins.push({E:e,x:et*Math.cos(f),y:et*Math.sin(f),z:et*Math.sinh(h),pt:et,f,ra:h,n:1})}
+ const jets=[];
+ for(const j of antikt(ins,0.4)){const pc=j.pt-rho*0.503;if(pc<20||Math.abs(j.ra)>4.5)continue;const sc=pc/j.pt;
+  const bt=Math.abs(j.ra)<2.5&&(ev.bl.some(b=>dr2(b.h,b.f,j.ra,j.f)<0.16)?rnd()<0.77:rnd()<0.008);
+  jets.push({t:'jet',pt:pc,eta:j.ra,phi:Math.atan2(Math.sin(j.f),Math.cos(j.f)),E:j.E*sc,b:bt,n:j.n})}
+ jets.sort((a,b)=>b.pt-a.pt);
+ const vset=new Map();for(const t of rt){const z=t.v[2];vset.set(z,(vset.get(z)||0)+1)}let nv=0;for(const c of vset.values())if(c>=2)nv++;
+ if(draw)for(const t of tr)if(t.pt>0.3)helix(t);
+ const met={x:mx,y:my,v:Math.hypot(mx,my),phi:Math.atan2(my,mx)};
+ return{em,hd,tr,ms,el,ph:phR,mu,jets,met,sumet,rho,nv,nrt:rt.length,ntr:rt.filter(t=>Math.abs(t.z0-pvz)<0.003&&!t.pu).length}}
+
+// ---------- reconstructed quantities
+const p4=o=>fromEta(0,o.pt,o.eta,o.phi);
+const minv=os=>mass(os.map(p4).reduce(add,V(0,0,0,0)));
+function sfos(ls){let best=null;for(let i=0;i<ls.length;i++)for(let j=i+1;j<ls.length;j++){const a=ls[i],b=ls[j];if(a.t!==b.t||a.q===b.q)continue;const m=minv([a,b]);if(!best||Math.abs(m-MZ)<Math.abs(best.m-MZ))best={m,a,b}}return best}
+function observable(k,r){const L=[...r.el,...r.mu].sort((a,b)=>b.pt-a.pt);
+ if(k==='z'){const p=sfos(L.filter(l=>l.pt>20));return p?p.m:null}
+ if(k==='w'){const l=L.find(l=>l.pt>25);if(!l)return null;return Math.sqrt(2*l.pt*r.met.v*(1-Math.cos(l.phi-r.met.phi)))}
+ if(k==='hgg'){const g=r.ph.filter(g=>Math.abs(g.eta)<2.37);if(g.length<2||g[0].pt<35||g[1].pt<25)return null;return minv([g[0],g[1]])}
+ if(k==='h4l'){const ls=L.filter(l=>l.pt>5);if(ls.length<4)return null;const z1=sfos(ls);if(!z1)return null;const rest=ls.filter(l=>l!==z1.a&&l!==z1.b),z2=sfos(rest);if(!z2)return null;return minv([z1.a,z1.b,z2.a,z2.b])}
+ if(k==='jj'){if(r.jets.length<2)return null;return minv([r.jets[0],r.jets[1]])}
+ if(k==='tt'){const J=r.jets.filter(j=>Math.abs(j.eta)<2.5&&j.pt>25),bs=J.filter(j=>j.b),ls=J.filter(j=>!j.b);if(!bs.length||ls.length<2)return null;let w=null;
+  for(let i=0;i<ls.length;i++)for(let j=i+1;j<ls.length;j++){const m=minv([ls[i],ls[j]]);if(!w||Math.abs(m-MW)<Math.abs(w.m-MW))w={m,a:ls[i],b:ls[j]}}
+  if(Math.abs(w.m-MW)>25)return null;let best=null;for(const b of bs){const m=minv([w.a,w.b,b]);if(best===null||Math.abs(m-MT)<Math.abs(best-MT))best=m}return best}
+ if(k==='mb')return r.ntr;return null}
+
+// ---------- formatting
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function sci(x,d=3){if(!isFinite(x))return'∞';if(x===0)return'0';const a=Math.abs(x);if(a>=1e-3&&a<1e5)return(+x.toPrecision(d)).toLocaleString('en-US',{maximumFractionDigits:6});const e=Math.floor(Math.log10(a)),m=x/10**e;return(+m.toPrecision(d))+' × 10'+String(e).split('').map(c=>SUP[c]).join('')}
+function fE(g){const a=Math.abs(g);if(a>=1e3)return sci(g/1e3)+' TeV';if(a>=1)return sci(g)+' GeV';if(a>=1e-3)return sci(g*1e3)+' MeV';if(a>=1e-6)return sci(g*1e6)+' keV';return sci(g*1e9)+' eV'}
+function fXS(pb){if(pb>=1e9)return sci(pb/1e9)+' mb';if(pb>=1e6)return sci(pb/1e6)+' μb';if(pb>=1e3)return sci(pb/1e3)+' nb';if(pb>=1)return sci(pb)+' pb';return sci(pb*1e3)+' fb'}
+function fHz(r){if(r>=1e6)return sci(r/1e6)+' MHz';if(r>=1e3)return sci(r/1e3)+' kHz';if(r>=1)return sci(r)+' Hz';if(r*3600>=1)return sci(r*3600)+' per hour';return sci(r*86400)+' per day'}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- canvas helpers
+function prep(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height));if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return[c,w,h]}
+const COL={bg:'#03050a',trk:'#c9d6ea',pu:'#3b4a62',e:'#ffd23f',mu:'#ff4d6a',g:'#4de3ff',em:'#3ddc84',had:'#5b8fff',met:'#e879f9',jet:'#ffa94d',txt:'#e8edf5',mute:'#7d8aa3',det:'#1a2335',det2:'#243049'};
+const FONT='13px Barlow, sans-serif',FONTB='600 14px Barlow, sans-serif';
+
+// ---------- state
+const st={k:'z',mu:54,ev:null,r:null,zoom:'full',side:'rz',n:0,sl:0.035,auto:null};
+const ZR={full:11.4,calo:4.7,id:1.16,pix:0.135};
+function objName(o){if(o.t==='e')return o.q>0?'e⁺':'e⁻';if(o.t==='mu')return o.q>0?'μ⁺':'μ⁻';if(o.t==='g')return'γ';return o.b?'b-jet':'jet'}
+const objCol=o=>o.t==='e'?COL.e:o.t==='mu'?COL.mu:o.t==='g'?COL.g:COL.jet;
+const lepOf=P=>st.r&&[...st.r.el,...st.r.mu].find(o=>o.P===P);
+
+function drawXY(){const cv=$('#xy'),[c,W,Hh]=prep(cv),R=ZR[st.zoom],s=Math.min(W,Hh)/2/R,cx=W/2,cy=Hh/2,X=x=>cx+x*s,Y=y=>cy-y*s;
+ c.fillStyle=COL.bg;c.fillRect(0,0,W,Hh);
+ const ring=(r1,r2,fill)=>{c.beginPath();c.arc(cx,cy,r2*s,0,TAU);c.arc(cx,cy,r1*s,0,TAU,true);c.fillStyle=fill;c.fill()};
+ const circ=(r,col,w=1)=>{c.beginPath();c.arc(cx,cy,r*s,0,TAU);c.strokeStyle=col;c.lineWidth=w;c.stroke()};
+ // muon chambers
+ c.fillStyle='#121a2b';c.strokeStyle='#28354f';c.lineWidth=1;
+ for(const rc of[5.0,7.5,10.0]){const hw=rc*Math.tan(Math.PI/16)*0.94;for(let k=0;k<16;k++){c.save();c.translate(cx,cy);c.rotate(-k*TAU/16);c.fillRect(rc*s,-hw*s,0.5*s,2*hw*s);c.strokeRect(rc*s,-hw*s,0.5*s,2*hw*s);c.restore()}}
+ ring(2.28,4.25,'#0e1830');ring(1.4,2.0,'#0c2119');ring(1.15,1.25,'#1a1f2b');ring(0.554,1.082,'#0a1020');
+ c.strokeStyle='#16223a';c.lineWidth=1;c.beginPath();for(let k=0;k<NF;k++){const a=k*DF;c.moveTo(X(2.28*Math.cos(a)),Y(2.28*Math.sin(a)));c.lineTo(X(4.25*Math.cos(a)),Y(4.25*Math.sin(a)))}c.stroke();
+ STR.forEach(r=>circ(r,'#26324a'));PIX.forEach(r=>circ(r,'#2c3954'));circ(0.0235,'#556079',1.5);
+ if(!st.ev)return;const ev=st.ev,r=st.r,thr=+$('#ptthr').value;
+ // calorimeter bars (barrel, |eta|<1.5)
+ const fe=new Float64Array(NF),fh=new Float64Array(NF);for(let i=34*NF;i<64*NF;i++){const ch=Math.cosh(tEta(i)),a=r.em[i]/ch,b=r.hd[i]/ch;if(a>1)fe[i%NF]+=a;if(b>1)fh[i%NF]+=b}
+ const bar=(j,r0,L,col)=>{const a1=j*DF+0.06*DF,a2=(j+1)*DF-0.06*DF,r1=r0+L;c.beginPath();c.moveTo(X(r0*Math.cos(a1)),Y(r0*Math.sin(a1)));c.lineTo(X(r1*Math.cos(a1)),Y(r1*Math.sin(a1)));c.lineTo(X(r1*Math.cos(a2)),Y(r1*Math.sin(a2)));c.lineTo(X(r0*Math.cos(a2)),Y(r0*Math.sin(a2)));c.closePath();c.fillStyle=col;c.fill()};
+ for(let j=0;j<NF;j++){if(fh[j]>1)bar(j,2.28,Math.min(2.6,0.035*fh[j]+0.05),COL.had);if(fe[j]>1)bar(j,1.4,Math.min(2.6,0.035*fe[j]+0.05),COL.em)}
+ // jets
+ if($('#showjets').checked)for(const j of r.jets){if(Math.abs(j.eta)>2.5||j.pt<25)continue;c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,Math.min(4.4,R*0.92)*s,-(j.phi+0.4),-(j.phi-0.4),false);c.closePath();c.fillStyle=j.b?'rgba(255,169,77,0.22)':'rgba(255,169,77,0.12)';c.fill();c.strokeStyle='rgba(255,169,77,0.5)';c.lineWidth=1;c.stroke()}
+ // tracks
+ const showpu=$('#showpu').checked,hits=$('#showhits').checked;
+ const poly=(pts,col,w)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.strokeStyle=col;c.lineWidth=w;c.stroke()};
+ for(const t of r.tr){if(!t.pts||t.pt<thr||!t.pu||!showpu)continue;poly(t.pts,COL.pu,1)}
+ for(const t of r.tr){if(!t.pts||t.pt<thr||t.pu)continue;const L=lepOf(t.P),col=L?objCol(L):COL.trk;poly(t.pts,col,L?2.2:1.2);if(hits){c.fillStyle=col;for(const h of t.hits)c.fillRect(X(h[0])-1.5,Y(h[1])-1.5,3,3)}}
+ // muons through the spectrometer
+ for(const m of r.mu){const t=r.tr.find(t=>t.P===m.P);let x0=0,y0=0,dx=Math.cos(m.phi),dy=Math.sin(m.phi);if(t&&t.pts&&t.pts.length>2){const a=t.pts[t.pts.length-2],b=t.pts[t.pts.length-1];x0=b[0];y0=b[1];const n=Math.hypot(b[0]-a[0],b[1]-a[1])||1;dx=(b[0]-a[0])/n;dy=(b[1]-a[1])/n}
+  c.beginPath();c.moveTo(X(x0),Y(y0));c.lineTo(X(x0+dx*11.5),Y(y0+dy*11.5));c.strokeStyle=COL.mu;c.lineWidth=2.4;c.stroke();
+  if(Math.abs(m.eta)<1.05){c.fillStyle=COL.mu;for(const rc of[5.25,7.75,10.25]){const k=rc-Math.hypot(x0,y0);c.fillRect(X(x0+dx*k)-4,Y(y0+dy*k)-4,8,8)}}}
+ // photons
+ c.setLineDash([6,5]);for(const g of r.ph){c.beginPath();c.moveTo(cx,cy);c.lineTo(X(1.4*Math.cos(g.phi)),Y(1.4*Math.sin(g.phi)));c.strokeStyle=COL.g;c.lineWidth=2;c.stroke()}
+ // MET
+ if(r.met.v>15){const L=Math.min(R*0.8,0.035*r.met.v*(R/11.4)*3+R*0.1);c.beginPath();c.moveTo(cx,cy);c.lineTo(X(L*Math.cos(r.met.phi)),Y(L*Math.sin(r.met.phi)));c.strokeStyle=COL.met;c.lineWidth=3;c.stroke()}
+ c.setLineDash([]);
+ // labels
+ c.font=FONTB;c.textBaseline='middle';const rl=Math.min(R*0.86,4.7);const used=[];
+ const lab=(f,txt,col)=>{let a=f;for(let k=0;k<6&&used.some(u=>dphi(u,a)<0.13);k++)a+=0.13;used.push(a);const x=X(rl*Math.cos(a)),y=Y(rl*Math.sin(a));c.textAlign=Math.cos(a)>0.2?'left':Math.cos(a)<-0.2?'right':'center';c.fillStyle='rgba(3,5,10,.75)';const w=c.measureText(txt).width;c.fillRect(c.textAlign==='left'?x-3:c.textAlign==='right'?x-w-3:x-w/2-3,y-10,w+6,20);c.fillStyle=col;c.fillText(txt,x,y)};
+ for(const o of[...r.el,...r.mu,...r.ph])lab(o.phi,objName(o)+' '+o.pt.toFixed(0)+' GeV',objCol(o));
+ for(const j of r.jets.slice(0,4))if(Math.abs(j.eta)<2.5&&j.pt>25)lab(j.phi,objName(j)+' '+j.pt.toFixed(0)+' GeV',COL.jet);
+ if(r.met.v>15)lab(r.met.phi,'E̸T '+r.met.v.toFixed(0)+' GeV',COL.met);
+ // header and scale
+ c.textAlign='left';c.textBaseline='top';c.font=FONTB;c.fillStyle=COL.txt;c.fillText('Simulated pp collision · √s = 13 TeV',12,10);c.font=FONT;c.fillStyle=COL.mute;
+ c.fillText('Event '+String(st.n).padStart(6,'0')+' · '+procOf(ev.k).n+' · '+ev.vtx.length+' interactions',12,30);
+ const sb=R>5?1:R>1?0.1:0.01,sx=12,sy=Hh-18;c.strokeStyle=COL.mute;c.lineWidth=2;c.beginPath();c.moveTo(sx,sy);c.lineTo(sx+sb*s,sy);c.stroke();c.fillText(sb>=1?'1 m':sb*1000+' mm',sx,sy-20);
+ c.textAlign='right';c.fillText('transverse view (x–y)',W-12,Hh-24)}
+
+function sideDraw(){const cv=$('#side'),[c,W,Hh]=prep(cv);c.fillStyle=COL.bg;c.fillRect(0,0,W,Hh);if(st.side==='rz')drawRZ(c,W,Hh);else if(st.side==='lego')drawLego(c,W,Hh);else drawVtx(c,W,Hh)}
+function drawRZ(c,W,Hh){const zr=13,rr=11.4,s=Math.min(W/2/zr,Hh/2/rr),cx=W/2,cy=Hh/2,X=z=>cx+z*s,Y=r=>cy-r*s;
+ const box=(z1,z2,r1,r2,f)=>{c.fillStyle=f;for(const sg of[1,-1])for(const zs of[1,-1]){if(zs<0&&z1===-z2)continue;const a=zs*z1,b=zs*z2;c.fillRect(X(Math.min(a,b)),Y(sg>0?r2:-r1),Math.abs(b-a)*s,(r2-r1)*s)}};
+ const sym=(z1,z2,r1,r2,f)=>{box(z1,z2,r1,r2,f)};
+ sym(-2.72,2.72,0.03,1.082,'#0a1020');sym(-3.2,3.2,1.4,2.0,'#0c2119');sym(3.6,4.2,0.33,2.0,'#0c2119');sym(-2.82,2.82,2.28,4.25,'#0e1830');sym(3.2,6.1,2.28,4.25,'#0e1830');sym(4.3,6.05,0.37,2.0,'#0e1830');sym(4.7,6.0,0.07,0.45,'#14223b');
+ for(const rc of[5.0,7.5,10.0])sym(-9.5,9.5,rc,rc+0.5,'#121a2b');sym(7.4,7.7,1.0,5.0,'#121a2b');sym(10.3,10.6,1.5,11,'#121a2b');sym(12.3,12.6,1.5,11,'#121a2b');
+ c.strokeStyle='#26324a';c.lineWidth=1;for(const L of[...PIX.map(r=>[r,0.4]),...STR.map(r=>[r,0.75])])for(const sg of[1,-1]){c.beginPath();c.moveTo(X(-L[1]),Y(sg*L[0]));c.lineTo(X(L[1]),Y(sg*L[0]));c.stroke()}
+ c.strokeStyle='#3a465e';c.beginPath();c.moveTo(0,cy);c.lineTo(W,cy);c.stroke();
+ if(!st.ev)return;const r=st.r,thr=+$('#ptthr').value;
+ // towers
+ const ee=new Float64Array(NE*2),hh=new Float64Array(NE*2);for(let i=0;i<NT;i++){const ie=Math.floor(i/NF),u=tPhi(i)<Math.PI?0:1,ch=Math.cosh(tEta(i)),a=r.em[i]/ch,b=r.hd[i]/ch;if(a>1)ee[ie*2+u]+=a;if(b>1)hh[ie*2+u]+=b}
+ const face=(h,had)=>{const th=2*Math.atan(Math.exp(-h)),rb=had?2.28:1.4,ze=had?4.3:3.6;let z=rb/Math.tan(th);if(Math.abs(z)<=ze)return[z,rb];return[Math.sign(z)*ze,ze*Math.abs(Math.tan(th))]};
+ const tw=(ie,u,et,had)=>{const h=-4.9+(ie+.5)*0.1,[z0,r0]=face(h,had),th=2*Math.atan(Math.exp(-h)),dz=Math.cos(th),dr=Math.sin(th),L=Math.min(3,0.035*et+0.05),sg=u?-1:1,w=Math.max(1.2,Math.hypot(z0,r0)*0.1/Math.cosh(h)/2*s);
+  const x0=X(z0),y0=Y(sg*r0),x1=X(z0+dz*L),y1=Y(sg*(r0+dr*L)),nx=-(y1-y0),ny=x1-x0,n=Math.hypot(nx,ny)||1,ox=nx/n*w,oy=ny/n*w;c.beginPath();c.moveTo(x0+ox,y0+oy);c.lineTo(x1+ox,y1+oy);c.lineTo(x1-ox,y1-oy);c.lineTo(x0-ox,y0-oy);c.closePath();c.fill()};
+ c.fillStyle=COL.had;for(let ie=0;ie<NE;ie++)for(let u=0;u<2;u++)if(hh[ie*2+u]>1)tw(ie,u,hh[ie*2+u],1);
+ c.fillStyle=COL.em;for(let ie=0;ie<NE;ie++)for(let u=0;u<2;u++)if(ee[ie*2+u]>1)tw(ie,u,ee[ie*2+u],0);
+ const showpu=$('#showpu').checked;
+ const poly=(t,col,w)=>{const sg=Math.sin(t.phi)>=0?1:-1;c.beginPath();t.pts.forEach((p,i)=>{const x=X(p[2]),y=Y(sg*Math.hypot(p[0],p[1]));i?c.lineTo(x,y):c.moveTo(x,y)});c.strokeStyle=col;c.lineWidth=w;c.stroke()};
+ for(const t of r.tr)if(t.pts&&t.pt>=thr&&t.pu&&showpu)poly(t,COL.pu,1);
+ for(const t of r.tr)if(t.pts&&t.pt>=thr&&!t.pu){const L=lepOf(t.P);poly(t,L?objCol(L):COL.trk,L?2:1.1)}
+ for(const m of r.mu){const sg=Math.sin(m.phi)>=0?1:-1,th=2*Math.atan(Math.exp(-m.eta)),z0=st.ev.vz,k=Math.min(11.4/Math.sin(th),13/Math.abs(Math.cos(th)));c.beginPath();c.moveTo(X(z0+1.1/Math.tan(th)),Y(sg*1.1));c.lineTo(X(z0+k*Math.cos(th)),Y(sg*k*Math.sin(th)));c.strokeStyle=COL.mu;c.lineWidth=2.2;c.stroke()}
+ c.setLineDash([5,4]);for(const g of r.ph){const sg=Math.sin(g.phi)>=0?1:-1,[z,rr2]=face(g.eta,0);c.beginPath();c.moveTo(X(st.ev.vz),cy);c.lineTo(X(z),Y(sg*rr2));c.strokeStyle=COL.g;c.lineWidth=2;c.stroke()}c.setLineDash([]);
+ c.font=FONT;c.fillStyle=COL.mute;c.textAlign='left';c.textBaseline='top';c.fillText('ρ–z view · '+(st.ev.vz*1000).toFixed(1)+' mm vertex',10,8);c.textAlign='right';c.fillText('z →',W-10,cy+4)}
+function drawLego(c,W,Hh){const r=st.r;if(!r)return;const x0=W*0.08,y0=Hh*0.9,Wx=W*0.66,Dx=W*0.22,Dy=Hh*0.36;
+ const P=(h,f,z)=>[x0+(h+4.9)/9.8*Wx+f/TAU*Dx,y0-f/TAU*Dy-z];
+ c.strokeStyle='#2a3650';c.lineWidth=1;c.fillStyle='#0a1020';c.beginPath();[[-4.9,0],[4.9,0],[4.9,TAU],[-4.9,TAU]].forEach((q,i)=>{const p=P(q[0],q[1],0);i?c.lineTo(...p):c.moveTo(...p)});c.closePath();c.fill();c.stroke();
+ c.font=FONT;c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='top';for(const h of[-4,-2,0,2,4]){const a=P(h,0,0),b=P(h,TAU,0);c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();c.fillText(String(h),a[0],a[1]+4)}
+ c.fillText('η',P(0,0,0)[0],y0+20);c.textAlign='left';for(const[f,l]of[[Math.PI,'π'],[TAU,'2π']]){const a=P(-4.9,f,0),b=P(4.9,f,0);c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();c.fillText(l,b[0]+4,b[1]-8)}c.fillText('φ',P(4.9,Math.PI*1.4,0)[0]+8,P(4.9,Math.PI*1.4,0)[1]-8);
+ let mx=20;for(let i=0;i<NT;i++){const ch=Math.cosh(tEta(i)),et=(r.em[i]+r.hd[i])/ch;if(et>mx)mx=et}const k=Hh*0.5/mx,dh=0.1,df=DF;
+ const face=(pts,col)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=col;c.fill()};
+ const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16),R=(n>>16)*f,G=(n>>8&255)*f,B=(n&255)*f;return`rgb(${R|0},${G|0},${B|0})`};
+ for(let j=NF-1;j>=0;j--)for(let ie=0;ie<NE;ie++){const i=ie*NF+j,ch=Math.cosh(tEta(i)),e1=r.em[i]/ch,e2=r.hd[i]/ch;if(e1+e2<0.5)continue;const h=-4.9+ie*0.1,f=j*df;let z=0;
+  for(const[v,col]of[[e1,COL.em],[e2,COL.had]]){if(v<=0)continue;const z2=z+v*k;const A=P(h,f,z),B=P(h+dh,f,z),Cc=P(h+dh,f,z2),D=P(h,f,z2),B2=P(h+dh,f+df,z),C2=P(h+dh,f+df,z2),D2=P(h,f+df,z2);
+   face([A,B,Cc,D],shade(col,0.85));face([B,B2,C2,Cc],shade(col,0.55));face([D,Cc,C2,D2],shade(col,1));z=z2}}
+ c.font=FONT;c.fillStyle=COL.mute;c.textAlign='left';c.textBaseline='top';c.fillText('Calorimeter ET per tower (η × φ = 0.1 × 0.098)  ·  tallest '+mx.toFixed(0)+' GeV',10,8);
+ c.fillStyle=COL.em;c.fillText('EM',10,28);c.fillStyle=COL.had;c.fillText('hadronic',36,28)}
+function drawVtx(c,W,Hh){if(!st.ev)return;const ev=st.ev,r=st.r,zr=0.15,rr=0.036,sx=W/2/zr,sy=(Hh/2-20)/rr,cx=W/2,cy=Hh/2+10,X=z=>cx+z*sx,Y=q=>cy-q*sy;
+ const sl=st.sl; const g=c.createLinearGradient(X(-3*sl),0,X(3*sl),0);g.addColorStop(0,'rgba(91,143,255,0)');g.addColorStop(0.5,'rgba(91,143,255,0.16)');g.addColorStop(1,'rgba(91,143,255,0)');c.fillStyle=g;c.fillRect(X(-3*sl),Y(0.0235),6*sl*sx,0.047*sy);
+ c.strokeStyle='#556079';c.lineWidth=1.5;for(const q of[0.0235,-0.0235]){c.beginPath();c.moveTo(0,Y(q));c.lineTo(W,Y(q));c.stroke()}
+ c.strokeStyle='#2c3954';c.lineWidth=1;for(const q of[0.033,-0.033]){c.beginPath();c.moveTo(X(-0.4),Y(q));c.lineTo(X(0.4),Y(q));c.stroke()}
+ const showpu=$('#showpu').checked;
+ for(const t of r.tr){if(!t.rec||(t.pu&&!showpu))continue;const sg=Math.sin(t.phi)>=0?1:-1,sh=Math.sinh(t.eta);c.beginPath();c.moveTo(X(t.z0),Y(0));c.lineTo(X(t.z0+0.036*sh),Y(sg*0.036));c.strokeStyle=t.pu?COL.pu:(lepOf(t.P)?objCol(lepOf(t.P)):'#e9c46a');c.lineWidth=t.pu?1:1.4;c.stroke()}
+ for(const z of ev.vtx.slice(1)){c.beginPath();c.arc(X(z),cy,3.5,0,TAU);c.fillStyle='#8d9ab0';c.fill()}
+ c.beginPath();c.arc(X(ev.vz),cy,6,0,TAU);c.fillStyle=COL.e;c.fill();
+ c.font=FONT;c.fillStyle=COL.mute;c.textAlign='left';c.textBaseline='top';c.fillText('Luminous region · z = ±150 mm, ρ = ±36 mm (stretched)',10,8);
+ c.textAlign='center';for(const z of[-100,-50,0,50,100])c.fillText(z+' mm',X(z/1000),Hh-20);
+ c.fillStyle=COL.e;c.textAlign='left';c.fillText('hard-scatter vertex · '+r.ntr+' tracks',10,28)}
+
+// ---------- event loop
+function procs(){$('#procs').innerHTML=PROC.map(p=>`<button data-k="${p.k}" aria-pressed="${p.k===st.k}"><span>${esc(p.n)}</span><small>${(p.approx?'~':'')+fXS(p.s)}</small></button>`).join('')}
+function next(){st.n++;S=st.n*1000003+7;st.ev=genEvent(st.k,st.mu,st.sl);st.r=simulate(st.ev,true);drawXY();sideDraw();summary()}
+function summary(){const ev=st.ev,r=st.r,p=procOf(ev.k),o=observable(ev.k,r);
+ $('#keyl').textContent=p.key;$('#keyv').textContent=o==null?'not reconstructed':(ev.k==='mb'?o:o.toFixed(1)+' GeV');
+ $('#keyt').textContent=ev.T.map(t=>t[0]+': '+t[1]).join(' · ');
+ const kv=[['Interactions in crossing',ev.vtx.length],['Reconstructed vertices',r.nv],['Reconstructed tracks',r.nrt],['Missing ET',r.met.v.toFixed(1)+' GeV'],['Scalar ΣET',r.sumet.toFixed(0)+' GeV'],['Pile-up density ρ',r.rho.toFixed(1)+' GeV per unit area']];
+ $('#evkv').innerHTML=kv.map(k=>`<dt>${esc(k[0])}</dt><dd>${esc(k[1])}</dd>`).join('');
+ const os=[...r.el,...r.mu,...r.ph,...r.jets.slice(0,8)].sort((a,b)=>b.pt-a.pt);
+ $('#objs tbody').innerHTML=os.map(o=>`<tr><td><span class="dot" style="background:${objCol(o)}"></span>${esc(objName(o))}</td><td class="n">${o.pt.toFixed(1)}</td><td class="n">${o.eta.toFixed(2)}</td><td class="n">${o.phi.toFixed(2)}</td></tr>`).join('')+(r.met.v>0?`<tr><td><span class="dot" style="background:${COL.met}"></span>Missing ET</td><td class="n">${r.met.v.toFixed(1)}</td><td class="n">–</td><td class="n">${r.met.phi.toFixed(2)}</td></tr>`:'')}
+
+// ---------- machine
+const MP=0.93827208816,CIRC=26658.883,RHO=2803.95,CL=299792458,LC=106.9,LQ=3.1;
+const MF=[
+ {id:'E',l:'Beam energy',u:'TeV',min:0.45,max:7.5,step:0.05},
+ {id:'N',l:'Protons per bunch',u:'× 10¹¹',min:0.2,max:2.5,step:0.05},
+ {id:'nb',l:'Colliding bunches',u:'',min:1,max:2808,step:1},
+ {id:'en',l:'Normalised emittance εₙ',u:'μm',min:1,max:5,step:0.05},
+ {id:'bs',l:'β* at the collision point',u:'m',min:0.15,max:2,step:0.01},
+ {id:'xa',l:'Full crossing angle',u:'μrad',min:0,max:600,step:5},
+ {id:'sz',l:'Bunch length σz',u:'cm',min:5,max:12,step:0.05},
+ {id:'tr',l:'Quadrupole trim',u:'%',min:-40,max:40,step:1}];
+const PRE={r2:{E:6.5,N:1.1,nb:2556,en:2.0,bs:0.30,xa:300,sz:7.5,tr:0},r3:{E:6.8,N:1.6,nb:2352,en:2.3,bs:0.30,xa:320,sz:7.5,tr:0},des:{E:7,N:1.15,nb:2808,en:3.75,bs:0.55,xa:285,sz:7.55,tr:0}};
+const mv={...PRE.r2};
+$('#mfields').innerHTML=MF.map(f=>`<div class="field"><label for="m_${f.id}">${f.l}<output id="o_${f.id}"></output></label><input type="range" id="m_${f.id}" min="${f.min}" max="${f.max}" step="${f.step}"></div>`).join('');
+function mat(K,l){if(K===0)return[1,l,0,1];if(K>0){const k=Math.sqrt(K),c=Math.cos(k*l),s=Math.sin(k*l);return[c,s/k,-k*s,c]}const k=Math.sqrt(-K),c=Math.cosh(k*l),s=Math.sinh(k*l);return[c,s/k,k*s,c]}
+const mm=(a,b)=>[a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3]];
+const cellEls=K=>{const d=LC/2-LQ;return[[K,LQ/2],[0,d],[-K,LQ],[0,d],[K,LQ/2]]};
+function cellM(K){let M=[1,0,0,1];for(const[k,l]of cellEls(K))M=mm(mat(k,l),M);return M}
+const muOf=K=>{const M=cellM(K),c=(M[0]+M[3])/2;return Math.abs(c)<1?Math.acos(c):NaN};
+function K90(){let lo=1e-4,hi=0.03;for(let i=0;i<60;i++){const m=(lo+hi)/2,u=muOf(m);if(isNaN(u)||u>Math.PI/2)hi=m;else lo=m}return(lo+hi)/2}
+const k90=K90();
+function twiss(K){const M=cellM(K),c=(M[0]+M[3])/2;if(Math.abs(c)>=1)return null;const sn=Math.sign(M[1])*Math.sqrt(1-c*c);let b=M[1]/sn,a=(M[0]-M[3])/(2*sn),g=(1+a*a)/b;const out=[[0,b]];let s=0;
+ for(let rep=0;rep<2;rep++)for(const[k,l]of cellEls(K)){const n=Math.max(2,Math.ceil(l/0.5)),m=mat(k,l/n);for(let i=0;i<n;i++){const b2=m[0]*m[0]*b-2*m[0]*m[1]*a+m[1]*m[1]*g,a2=-m[0]*m[2]*b+(m[0]*m[3]+m[1]*m[2])*a-m[1]*m[3]*g,g2=m[2]*m[2]*b-2*m[2]*m[3]*a+m[3]*m[3]*g;b=b2;a=a2;g=g2;s+=l/n;out.push([s,b])}}
+ return{pts:out,mu:Math.acos(c)}}
+function machine(){
+ const E=mv.E*1000,g=E/MP,beta=Math.sqrt(1-1/(g*g)),om=1/(g*g*(1+beta)),p=Math.sqrt(E*E-MP*MP),Br=p/0.299792458,Bd=Br/RHO,fr=beta*CL/CIRC;
+ const eg=mv.en*1e-6/(beta*g),sig=Math.sqrt(mv.bs*eg),sz=mv.sz/100,pw=mv.xa*1e-6*sz/(2*sig),F=1/Math.sqrt(1+pw*pw),N=mv.N*1e11;
+ const L=N*N*mv.nb*fr/(4*Math.PI*sig*sig)*F*1e-4,mu=78.1e-27*L/(mv.nb*fr),sl=sz/Math.SQRT2*F;
+ const U0=4/3*Math.PI*1.53469857e-18*MP*g**4/RHO,Ps=U0*1e9*1.602176634e-19*N*mv.nb*fr,Wst=N*mv.nb*E*1.602176634e-10;
+ const Gref=k90*(Math.sqrt((6500)**2-MP*MP)/0.299792458),G=($('#ramp').checked?k90*Br:Gref)*(1+mv.tr/100),K=G/Br,tw=twiss(K),twy=twiss(-K);
+ st.L=L;st.sl=sl;st.mumach=mu;st.lat={tw,twy,K,G,eg};st.ir={eg,bs:mv.bs,xa:mv.xa};
+ const bmax=tw?Math.max(...tw.pts.map(q=>q[1])):NaN,bmin=tw?Math.min(...tw.pts.map(q=>q[1])):NaN;
+ const figs=[['Peak luminosity',sci(L)+' cm⁻²s⁻¹',1],['Pile-up ⟨μ⟩',mu.toFixed(1),1],['Dipole field',Bd.toFixed(2)+' T'+(Bd>8.33?' ⚠':''),Bd>8.33],['Magnetic rigidity Bρ',sci(Br)+' T·m'],['Lorentz factor γ',sci(g,5)],['1 − v/c',sci(om)],['Revolution frequency',sci(fr,5)+' Hz'],['Beam size at IP σ*',(sig*1e6).toFixed(1)+' μm'],['Crossing-angle factor F',F.toFixed(3)],['Luminous region σ',(sl*1000).toFixed(1)+' mm'],['Stored energy per beam',(Wst/1e6).toFixed(0)+' MJ'],['Synchrotron loss per turn',fE(U0)],['Synchrotron power per beam',sci(Ps/1000)+' kW'],['Arc quadrupole gradient',G.toFixed(0)+' T/m']];
+ $('#mfigs').innerHTML=figs.map(f=>`<div class="${f[2]===1?'hot':''}"><b class="${f[2]===true?'warn':''}">${esc(f[1])}</b><span>${esc(f[0])}</span></div>`).join('');
+ $('#latnote').innerHTML=tw?`Phase advance per cell ${(tw.mu*180/Math.PI).toFixed(1)}° · β from ${bmin.toFixed(0)} to ${bmax.toFixed(0)} m · largest beam size σ = ${(Math.sqrt(bmax*eg)*1000).toFixed(3)} mm · 106.9 m cell, 3.1 m quadrupoles, three 14.3 m dipoles per half-cell.`:`<span class="warn">Unstable optics: |cos μ| ≥ 1, the beam is not confined. Bring the quadrupole gradient back toward ${(k90*Br).toFixed(0)} T/m.</span>`;
+ $('#munote').textContent='Machine luminosity gives ⟨μ⟩ = '+mu.toFixed(1)+'; luminous region σz = '+(sl*1000).toFixed(0)+' mm.';
+ MF.forEach(f=>{$('#m_'+f.id).value=mv[f.id];$('#o_'+f.id).textContent=(f.id==='nb'?mv[f.id]:+mv[f.id])+(f.u?' '+f.u:'')});
+ drawLat();drawIR();xsTable()}
+function drawLat(){const[c,W,Hh]=prep($('#lat'));c.fillStyle='#05080f';c.fillRect(0,0,W,Hh);const{tw,twy}=st.lat||{};const pl=46,pr=12,pt=12,pb=40,Ls=2*LC;
+ const strip=Hh-pb+8,X=s=>pl+s/Ls*(W-pl-pr);
+ for(let r=0;r<2;r++){const o=r*LC;const q=(s0,l,f)=>{c.fillStyle=f>0?'#ff6b6b':'#5b8fff';c.fillRect(X(o+s0),f>0?strip-12:strip,Math.max(2,X(o+s0+l)-X(o+s0)),12)};q(0,LQ/2,1);q(LC/2-LQ/2,LQ,-1);q(LC-LQ/2,LQ/2,1);
+  c.fillStyle='#3a4660';for(const h of[0,1])for(let k=0;k<3;k++){const s0=h*LC/2+LQ/2+1.3+k*(14.3+1.6);c.fillRect(X(o+s0),strip-5,X(o+s0+14.3)-X(o+s0),10)}}
+ c.font=FONT;c.fillStyle=COL.mute;c.textBaseline='top';c.textAlign='left';
+ if(!tw||!twy){c.fillStyle='#ff8a8a';c.fillText('No periodic solution: optics unstable',pl+10,pt+10);return}
+ const mx=Math.ceil(Math.max(...tw.pts.map(q=>q[1]),...twy.pts.map(q=>q[1]))/50)*50,Y=b=>pt+(1-b/mx)*(strip-18-pt);
+ c.strokeStyle='#1c2638';c.lineWidth=1;for(let b=0;b<=mx;b+=mx/4){c.beginPath();c.moveTo(pl,Y(b));c.lineTo(W-pr,Y(b));c.stroke();c.textAlign='right';c.textBaseline='middle';c.fillText(b.toFixed(0),pl-6,Y(b))}
+ for(const[t,col]of[[tw,'#ff6b6b'],[twy,'#5b8fff']]){c.beginPath();t.pts.forEach((q,i)=>i?c.lineTo(X(q[0]),Y(q[1])):c.moveTo(X(q[0]),Y(q[1])));c.strokeStyle=col;c.lineWidth=2;c.stroke()}
+ const iy=tw.pts.reduce((a,q)=>q[1]>a[1]?q:a);c.textAlign='left';c.textBaseline='bottom';c.font=FONTB;c.fillStyle='#ff6b6b';c.fillText('βx',X(iy[0])+6,Y(iy[1])+2);const jy=twy.pts.find(q=>q[0]>LC/2-1)||twy.pts[0];c.fillStyle='#5b8fff';c.fillText('βy',X(jy[0])+6,Y(jy[1])+2);
+ c.font=FONT;c.fillStyle=COL.mute;c.textBaseline='top';c.textAlign='left';c.fillText('m',4,pt);c.textAlign='center';c.fillText('focusing quad ↑  ·  defocusing quad ↓  ·  dipoles grey  ·  s (m) →',W/2,Hh-18)}
+function drawIR(){const[c,W,Hh]=prep($('#ir'));c.fillStyle='#05080f';c.fillRect(0,0,W,Hh);if(!st.ir)return;const{eg,bs,xa}=st.ir,sm=23,pl=46,pr=12,pt=12,pb=26;
+ const env=s=>3*Math.sqrt(eg*(bs+s*s/bs)),off=s=>xa*1e-6/2*s;let ym=0;for(let s=-sm;s<=sm;s+=0.5)ym=Math.max(ym,Math.abs(off(s))+env(s));ym*=1.1;
+ const X=s=>pl+(s+sm)/(2*sm)*(W-pl-pr),Y=x=>pt+(1-(x+ym)/(2*ym))*(Hh-pt-pb);
+ c.strokeStyle='#1c2638';c.lineWidth=1;c.font=FONT;c.fillStyle=COL.mute;c.textAlign='right';c.textBaseline='middle';const st2=ym>0.004?2:ym>0.002?1:0.5;
+ for(let v=-Math.floor(ym*1000/st2)*st2;v<=ym*1000;v+=st2){c.beginPath();c.moveTo(pl,Y(v/1000));c.lineTo(W-pr,Y(v/1000));c.stroke();c.fillText(v.toFixed(st2<1?1:0),pl-6,Y(v/1000))}
+ for(const[sg,col]of[[1,'rgba(255,107,107,0.35)'],[-1,'rgba(91,143,255,0.35)']]){c.beginPath();for(let s=-sm;s<=sm;s+=0.25)c.lineTo(X(s),Y(sg*off(s)+env(s)));for(let s=sm;s>=-sm;s-=0.25)c.lineTo(X(s),Y(sg*off(s)-env(s)));c.closePath();c.fillStyle=col;c.fill()}
+ c.fillStyle='#ff6b6b';c.fillRect(X(-sm)-2,pt,4,Hh-pt-pb);c.fillRect(X(sm)-2,pt,4,Hh-pt-pb);
+ c.textAlign='left';c.textBaseline='top';c.fillStyle=COL.mute;c.fillText('x (mm)',4,pt-10);c.textAlign='center';c.fillText('final-focus triplet',X(-sm)+60,Hh-pb+6);c.fillText('collision point',X(0),Hh-pb+6);c.fillText('triplet',X(sm)-30,Hh-pb+6)}
+function xsTable(){const L=st.L||2e34;$('#xs tbody').innerHTML=PROC.map(p=>{const r=p.s*1e-36*L,n=p.s*1000*140;return`<tr><td>${esc(p.n)}</td><td class="n">${(p.approx?'~':'')+fXS(p.s)}</td><td class="n">${fHz(r)}</td><td class="n">${sci(n)}</td><td class="note">${esc(p.src)}</td></tr>`}).join('')}
+
+// ---------- kinematics calculator
+const KP={p:{n:'Proton',m:0.93827208816,r:1.53469857e-18,ct:Infinity},e:{n:'Electron',m:0.51099895e-3,r:2.8179403262e-15,ct:Infinity},mu:{n:'Muon',m:0.1056583755,r:1.36285e-17,ct:658.6384},pi:{n:'Charged pion',m:0.13957039,r:1.03172e-17,ct:7.8045}};
+const kopts=Object.entries(KP).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');$('#kp').innerHTML=kopts;$('#b1p').innerHTML=kopts;$('#b2p').innerHTML=kopts;
+function kin(){const P=KP[$('#kp').value],E=Math.max(+$('#ke').value||0,P.m),m=P.m,g=E/m,b=Math.sqrt(Math.max(0,1-1/(g*g))),p=Math.sqrt(E*E-m*m),om=1/(g*g*(1+b)),rho=+$('#krho').value||1;
+ const U0=4/3*Math.PI*P.r*m*g**4/rho;const rows=[['Momentum p',fE(p)+'/c'],['Kinetic energy',fE(E-m)],['Lorentz factor γ',sci(g,6)],['βγ',sci(b*g,6)],['Speed v/c',b<0.999999?b.toFixed(8):'1 − '+sci(om)],['c − v',sci(om*CL)+' m/s'],['Rapidity along the beam',(0.5*Math.log((E+p)/(E-p))).toFixed(3)],['Magnetic rigidity Bρ',sci(p/0.299792458)+' T·m'],['Dipole field for this ring',sci(p/0.299792458/rho)+' T'],['Synchrotron loss per turn',fE(U0)]];
+ if(isFinite(P.ct))rows.push(['Mean decay length βγcτ',(b*g*P.ct>=1000?sci(b*g*P.ct/1000)+' km':sci(b*g*P.ct)+' m')]);
+ $('#kout').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
+ const A=KP[$('#b1p').value],B=KP[$('#b2p').value],E1=Math.max(+$('#b1e').value||0,A.m),E2=Math.max(+$('#b2e').value||0,B.m),p1=Math.sqrt(E1*E1-A.m**2),p2=Math.sqrt(E2*E2-B.m**2);
+ const s=A.m**2+B.m**2+2*(E1*E2+p1*p2),rs=Math.sqrt(s),Ef=(s-A.m**2-B.m**2)/(2*B.m),ycm=0.5*Math.log((E1+E2+p1-p2)/(E1+E2-p1+p2)),bcm=(p1-p2)/(E1+E2);
+ $('#cout').innerHTML=[['Centre-of-mass energy √s',fE(rs)],['Fixed-target equivalent (beam 1 on beam 2 at rest)',fE(Ef)],['Centre-of-mass rapidity',ycm.toFixed(3)],['Centre-of-mass velocity β',bcm.toFixed(5)]].map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}
+const CP={lhc:['p',6800,'p',6800],hera:['e',27.5,'p',920],lep:['e',104.5,'e',104.5],tev:['p',980,'p',980]};
+
+// ---------- spectrum
+let hist=null;
+function runHist(){const k=st.k,p=procOf(k),N=+$('#hn').value,mu=$('#hpu').checked?st.mu:0,vals=[];let i=0;$('#hrun').disabled=true;
+ const step=()=>{const t0=performance.now();while(i<N&&performance.now()-t0<30){S=(i+1)*7919+911+N;const ev=genEvent(k,mu,st.sl),r=simulate(ev,false),o=observable(k,r);if(o!=null)vals.push(o);i++}
+  $('#hbar').style.width=(i/N*100)+'%';hist={k,vals,N,mu};drawHist();if(i<N)requestAnimationFrame(step);else $('#hrun').disabled=false};step()}
+function drawHist(){const[c,W,Hh]=prep($('#hist'));c.fillStyle='#05080f';c.fillRect(0,0,W,Hh);c.font=FONT;c.fillStyle=COL.mute;
+ if(!hist||!hist.vals.length){c.textAlign='center';c.textBaseline='middle';c.fillText('Press Run to fill the histogram for the selected process',W/2,Hh/2);return}
+ const p=procOf(hist.k),nb=Math.round((p.hi-p.lo)/p.bw),h=new Array(nb).fill(0);for(const v of hist.vals){const b=Math.floor((v-p.lo)/p.bw);if(b>=0&&b<nb)h[b]++}
+ const mx=Math.max(...h,1),pl=52,pr=14,pt=16,pb=40,X=v=>pl+(v-p.lo)/(p.hi-p.lo)*(W-pl-pr),Y=n=>pt+(1-n/(mx*1.1))*(Hh-pt-pb);
+ c.strokeStyle='#1c2638';c.lineWidth=1;const ys=Math.pow(10,Math.floor(Math.log10(mx*1.1/4))),yst=Math.ceil(mx*1.1/4/ys)*ys;c.textAlign='right';c.textBaseline='middle';
+ for(let n=0;n<=mx*1.1;n+=yst){c.beginPath();c.moveTo(pl,Y(n));c.lineTo(W-pr,Y(n));c.stroke();c.fillText(String(n),pl-6,Y(n))}
+ c.fillStyle=COL.e;h.forEach((n,i)=>{if(n)c.fillRect(X(p.lo+i*p.bw)+0.5,Y(n),Math.max(1,X(p.lo+(i+1)*p.bw)-X(p.lo+i*p.bw)-1),Y(0)-Y(n))});
+ c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='top';const xs=(p.hi-p.lo)/5;for(let v=p.lo;v<=p.hi+1e-9;v+=xs)c.fillText(String(+v.toFixed(1)),X(v),Hh-pb+6);
+ c.fillText(p.key+(hist.k==='mb'?'':' (GeV)'),W/2,Hh-20);c.textAlign='left';c.fillText('Events per '+p.bw+(hist.k==='mb'?' tracks':' GeV'),pl+4,2);
+ // gaussian core
+ const v=[...hist.vals].sort((a,b)=>a-b);let m=v[v.length>>1],s=(v[Math.floor(v.length*0.84)]-v[Math.floor(v.length*0.16)])/2||1;for(let it=0;it<6;it++){const w=v.filter(x=>Math.abs(x-m)<2*s);if(w.length<5)break;m=w.reduce((a,b)=>a+b,0)/w.length;s=Math.sqrt(w.reduce((a,b)=>a+(b-m)**2,0)/w.length)*1.14}
+ if(hist.k!=='mb'&&hist.k!=='jj'){const A=v.filter(x=>Math.abs(x-m)<2*s).length/0.9545*p.bw/(s*Math.sqrt(TAU));c.beginPath();for(let x=Math.max(p.lo,m-4*s);x<=Math.min(p.hi,m+4*s);x+=s/20)c.lineTo(X(x),Y(A*Math.exp(-((x-m)**2)/(2*s*s))));c.strokeStyle=COL.met;c.lineWidth=2;c.stroke()}
+ const sig=p.s*1000,lum=hist.N/sig;
+ $('#hnote').textContent=`${hist.vals.length.toLocaleString('en-US')} of ${hist.N.toLocaleString('en-US')} generated events reconstructed${hist.mu?' with ⟨μ⟩ = '+hist.mu:' without pile-up'}. `+(hist.k==='mb'||hist.k==='jj'?`Median ${m.toFixed(0)}.`:`Gaussian core: mean ${m.toFixed(2)} GeV, σ = ${s.toFixed(2)} GeV.`)+` Generated sample corresponds to ${lum>=1?sci(lum):sci(lum*1000)+' nb⁻¹ ≈ '+sci(lum)} fb⁻¹ of collisions before selection.`}
+
+// ---------- wiring
+procs();
+$('#procs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.k=b.dataset.k;procs();next();hist=null;drawHist();$('#hbar').style.width='0'});
+$('#mu').addEventListener('input',e=>{st.mu=+e.target.value;$('#muo').textContent=st.mu});
+$('#mu').addEventListener('change',()=>next());
+$('#next').addEventListener('click',next);
+$('#auto').addEventListener('click',e=>{const b=e.currentTarget;if(st.auto){clearInterval(st.auto);st.auto=null;b.setAttribute('aria-pressed','false');b.textContent='Auto-run'}else{st.auto=setInterval(next,2200);b.setAttribute('aria-pressed','true');b.textContent='Stop'}});
+$('#zoom').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.zoom=b.dataset.z;[...$('#zoom').children].forEach(x=>x.setAttribute('aria-pressed',x===b));drawXY()});
+$('#sidev').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.side=b.dataset.v;[...$('#sidev').children].forEach(x=>x.setAttribute('aria-pressed',x===b));sideDraw()});
+['#ptthr','#showpu','#showhits','#showjets'].forEach(s=>$(s).addEventListener('change',()=>{drawXY();sideDraw()}));
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(mv,PRE[b.dataset.p]);[...$('#presets').children].forEach(x=>x.setAttribute('aria-pressed',x===b));machine();syncMu()});
+MF.forEach(f=>{$('#m_'+f.id).addEventListener('input',e=>{mv[f.id]=+e.target.value;machine()});$('#m_'+f.id).addEventListener('change',syncMu)});
+$('#ramp').addEventListener('change',machine);
+function syncMu(){st.mu=Math.min(100,Math.round(st.mumach));$('#mu').value=st.mu;$('#muo').textContent=st.mu}
+['#kp','#ke','#krho','#b1p','#b1e','#b2p','#b2e'].forEach(s=>$(s).addEventListener('input',kin));
+$('#cpre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=CP[b.dataset.c];$('#b1p').value=v[0];$('#b1e').value=v[1];$('#b2p').value=v[2];$('#b2e').value=v[3];kin()});
+$('#hrun').addEventListener('click',runHist);
+const ro=new ResizeObserver(()=>{drawXY();sideDraw();drawLat();drawIR();drawHist()});
+['#xy','#side','#lat','#ir','#hist'].forEach(s=>ro.observe($(s)));
+machine();syncMu();kin();next();drawHist();runHist();
+}
+</script>
+</body>
+</html>
