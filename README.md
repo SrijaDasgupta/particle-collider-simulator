@@ -30,3 +30,7 @@ Or open `index.html` in a browser — no build step, no dependencies.
 ## Limitations
 
 Event generation is a simplified Monte Carlo: masses, widths, decay kinematics, rates and detector resolutions are realistic, but QCD radiation is modelled crudely. Backgrounds under the peaks are not generated, the dijet cross section is an order-of-magnitude estimate, and cross sections stay at 13 TeV when the beam energy is changed.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
