@@ -5,14 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Particle collider simulator</title>
 <meta name="claude:search" content="A proton–proton collider simulator at 13 TeV: relativistic beam kinematics, an LHC-style magnet lattice with beta functions and luminosity, collision events drawn from measured cross sections, a general-purpose detector model with tracking, calorimetry and muon chambers, and an event display with transverse, longitudinal, lego and vertex views. Generate events, add pile-up, and build invariant-mass spectra. Similar to an LHC event display or a fast detector simulation like Delphes.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#070a12;--bg2:#0d1320;--bg3:#141c2c;--line:#222d42;--ink:#e8edf5;--mute:#93a0b6;--acc:#ffd23f;--mu:#ff4d6a;--el:#ffd23f;--ph:#4de3ff;--em:#3ddc84;--had:#5b8fff;--met:#e879f9;--jet:#ffa94d}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:'Barlow Semi Condensed',Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+body{font:16px/1.55 system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Avenir Next Condensed','Roboto Condensed','Arial Narrow',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-weight:700;line-height:1.05;margin:0}
 h1{font-size:clamp(32px,4.4vw,48px)}
 h2{font-size:clamp(26px,3vw,36px);margin-bottom:6px}
 h3{font-size:19px;margin:0 0 8px}
@@ -34,7 +32,7 @@ canvas{display:block;width:100%;background:#03050a;border-radius:6px}
 .lbl{font-size:14px;color:var(--mute);margin:14px 0 6px}
 .lbl:first-child{margin-top:0}
 .proc{display:flex;flex-direction:column;gap:4px}
-.proc button{display:flex;justify-content:space-between;gap:8px;align-items:baseline;text-align:left;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:6px;background:var(--bg2);color:var(--ink);font:500 15px/1.2 Barlow,sans-serif;cursor:pointer}
+.proc button{display:flex;justify-content:space-between;gap:8px;align-items:baseline;text-align:left;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:6px;background:var(--bg2);color:var(--ink);font:500 15px/1.2 system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;cursor:pointer}
 .proc button small{color:var(--mute);font-size:13px;white-space:nowrap}
 .proc button[aria-pressed=true]{background:var(--acc);color:#141000}
 .proc button[aria-pressed=true] small{color:#3d3300}
@@ -44,13 +42,13 @@ button,select,input{font:inherit}
 .btn:focus-visible,.proc button:focus-visible,select:focus-visible,input:focus-visible,.seg button:focus-visible{outline:2px solid var(--ph);outline-offset:2px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .seg{display:flex;flex-wrap:wrap;gap:4px}
-.seg button{min-height:40px;padding:6px 10px;border:0;border-radius:6px;background:var(--bg2);color:var(--mute);font:500 14px Barlow,sans-serif;cursor:pointer}
+.seg button{min-height:40px;padding:6px 10px;border:0;border-radius:6px;background:var(--bg2);color:var(--mute);font:500 14px system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--bg3);color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
 select,input[type=number]{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:16px;min-height:44px;width:100%}
 input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 label.ck{display:flex;gap:8px;align-items:center;font-size:15px;min-height:36px;cursor:pointer}
 label.ck input{width:18px;height:18px;accent-color:var(--acc)}
-.big{font:700 clamp(26px,3vw,34px)/1.05 'Barlow Semi Condensed',sans-serif}
+.big{font:700 clamp(26px,3vw,34px)/1.05 'Avenir Next Condensed','Roboto Condensed','Arial Narrow',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:15px}
 .kv dt{color:var(--mute)}
 .kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
@@ -68,7 +66,7 @@ td.n,th.n{text-align:right}
 .figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px 22px;margin:6px 0 20px}
 .figs div{border-top:2px solid var(--line);padding-top:6px}
 .figs div.hot{border-color:var(--acc)}
-.figs b{display:block;font:700 26px/1.1 'Barlow Semi Condensed',sans-serif}
+.figs b{display:block;font:700 26px/1.1 'Avenir Next Condensed','Roboto Condensed','Arial Narrow',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
 .figs span{font-size:14px;color:var(--mute)}
 .warn{color:#ff8a8a}
 .field{margin-bottom:10px}
@@ -400,7 +398,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // ---------- canvas helpers
 function prep(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height));if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return[c,w,h]}
 const COL={bg:'#03050a',trk:'#c9d6ea',pu:'#3b4a62',e:'#ffd23f',mu:'#ff4d6a',g:'#4de3ff',em:'#3ddc84',had:'#5b8fff',met:'#e879f9',jet:'#ffa94d',txt:'#e8edf5',mute:'#7d8aa3',det:'#1a2335',det2:'#243049'};
-const FONT='13px Barlow, sans-serif',FONTB='600 14px Barlow, sans-serif';
+const SYSF='system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif',FONT='13px '+SYSF,FONTB='600 14px '+SYSF;
 
 // ---------- state
 const st={k:'z',mu:54,ev:null,r:null,zoom:'full',side:'rz',n:0,sl:0.035,auto:null};
